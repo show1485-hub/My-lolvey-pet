@@ -105,5 +105,17 @@ export function setup(ctx){
     }
   });
   render();send('load');
-  return ()=>{off();evUnsubs.forEach(u=>{try{u();}catch(e){}});style();tab.destroy();root.remove();};
+  // "!펫" command: typing it in the chat box and sending opens this panel instead of sending a message.
+  const CMD='!펫';
+  const hostView=(root.ownerDocument&&root.ownerDocument.defaultView)||window;
+  const doc=hostView.document;
+  const draft=()=>{try{const c=ctx.composer;if(c&&c.getState){const st=c.getState();if(st&&st.mounted)return st.text||'';}}catch(e){}const ta=doc.activeElement&&doc.activeElement.tagName==='TEXTAREA'?doc.activeElement:doc.querySelector('textarea');return ta?ta.value:'';};
+  const clearDraft=()=>{try{const c=ctx.composer;if(c&&c.getState&&c.getState().mounted){c.setText('');return;}}catch(e){}const ta=doc.querySelector('textarea');if(ta){const set=Object.getOwnPropertyDescriptor(hostView.HTMLTextAreaElement.prototype,'value').set;set.call(ta,'');ta.dispatchEvent(new hostView.Event('input',{bubbles:true}));}};
+  const openPet=e=>{e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation();clearDraft();try{tab.activate&&tab.activate();}catch(_){}};
+  const isCmd=()=>draft().trim()===CMD;
+  const onKey=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.target&&e.target.tagName==='TEXTAREA'&&isCmd())openPet(e);};
+  const onClick=e=>{const b=e.target&&e.target.closest&&e.target.closest('button,[role="button"]');if(!b||root.contains(b)||!isCmd())return;const ta=doc.querySelector('textarea');if(!ta)return;let box=ta.parentElement;for(let i=0;i<5&&box&&!box.contains(b);i++)box=box.parentElement;if(box&&box.contains(b))openPet(e);};
+  doc.addEventListener('keydown',onKey,true);
+  doc.addEventListener('click',onClick,true);
+  return ()=>{doc.removeEventListener('keydown',onKey,true);doc.removeEventListener('click',onClick,true);off();evUnsubs.forEach(u=>{try{u();}catch(e){}});style();tab.destroy();root.remove();};
 }
